@@ -1,0 +1,52 @@
+#define F_CPU 16000000UL
+#include <avr/io.h>
+#include <util/delay.h>
+
+uint8_t numeros[10] = {
+    0b00111111, // 0
+    0b00000110, // 1
+    0b01011011, // 2
+    0b01001111, // 3
+    0b01100110, // 4
+    0b01101101, // 5
+    0b01111101, // 6
+    0b00000111, // 7
+    0b01111111, // 8
+    0b01101111  // 9
+};
+
+uint8_t pulsador_presionado()
+{
+    if (!(PINB & (1 << PB1)))   // PB1 en LOW → pulsado
+    {
+        _delay_ms(25);          // antirrebote
+        if (!(PINB & (1 << PB1)))   // confirmar que sigue abajo
+        {
+            while (!(PINB & (1 << PB1))); // esperar a que lo suelten
+            _delay_ms(25);               // antirrebote al soltar
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int main(void)
+{
+    DDRD = 0x7F;           // PD0–PD6 como salidas → segmentos
+    DDRB &= ~(1 << PB1);   // PB1 como entrada
+    PORTB |= (1 << PB1);   // activar pull-up interno para PB1
+
+    uint8_t contador = 0;
+
+    while (1)
+    {
+        PORTD = numeros[contador]; // mostrar número
+
+        if (pulsador_presionado())
+        {
+            contador++;
+            if (contador > 9)
+                contador = 0;
+        }
+    }
+}
